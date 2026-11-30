@@ -24,3 +24,7 @@ Los instaladores del piloto se distribuyen sin firma de editor. La solicitud de 
 ## Licencia
 
 Código de empaquetado bajo [Apache License 2.0](LICENSE). Los logos y nombres identifican a las dos marcas de Leandro Zappani. La licencia conserva los derechos de marca según su sección 6. MeshCentral Assistant es un proyecto de terceros bajo Apache License 2.0. [Avisos y procedencia](NOTICE).
+
+## Microsoft Store
+
+La edición piloto de **Soporte BiblioTech** guarda el nombre de la institución en el primer inicio. Las instrucciones para reservar el nombre, compilar el paquete y probarlo con una biblioteca están en la [guía de Microsoft Store](store/README.md).

@@ -6,7 +6,6 @@ from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
 from PIL import Image, ImageOps
-import pefile
 
 ROOT = Path(__file__).resolve().parent
 VERSION = "0.1.0.0"
@@ -47,7 +46,8 @@ def make_images(brand, work):
 def extract_assistant(package, dest):
     subprocess.run(["7z", "e", "-y", f"-o{dest}", str(package), "Asistente.exe"], check=True, stdout=subprocess.DEVNULL)
 
-def build(brand, url, package_hash, assistant_hash):
+def prepare_assistant(brand):
+    url, package_hash, assistant_hash = PROFILES[brand]
     work = ROOT / "build" / brand
     work.mkdir(parents=True, exist_ok=True)
     pilot = work / "piloto.exe"
@@ -61,6 +61,13 @@ def build(brand, url, package_hash, assistant_hash):
     extract_assistant(pilot, work)
     assistant = work / "Asistente.exe"
     check_file(assistant, assistant_hash)
+    return assistant
+
+def build(brand):
+    import pefile
+    assistant = prepare_assistant(brand)
+    work = assistant.parent
+    assistant_hash = PROFILES[brand][2]
     make_images(brand, work)
     subprocess.run(["makensis", "-V2", f"-DBRAND={brand}", f"-DPRODUCT_VERSION={VERSION}",
                     f"-DASSISTANT_EXE={assistant}", "assistant.nsi"], cwd=ROOT, check=True)
@@ -81,5 +88,5 @@ def build(brand, url, package_hash, assistant_hash):
 
 if __name__ == "__main__":
     (ROOT / "dist").mkdir(exist_ok=True)
-    for brand, profile in PROFILES.items():
-        build(brand, *profile)
+    for brand in PROFILES:
+        build(brand)

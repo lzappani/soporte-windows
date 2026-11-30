@@ -1,0 +1,41 @@
+name: Microsoft Store BiblioTech
+on:
+  push:
+    branches: [main]
+    paths: ['store/**', 'assets/BiblioTech.png', 'build.py', '.github/workflows/store-msix.yml']
+  pull_request:
+    paths: ['store/**', 'assets/BiblioTech.png', 'build.py', '.github/workflows/store-msix.yml']
+  workflow_dispatch:
+    inputs:
+      identidad_definitiva:
+        type: boolean
+        default: false
+        description: Usar identidad reservada en Partner Center
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python -m pip install Pillow==11.3.0
+      - name: Probar el formulario y verificar el paquete con el SDK de Windows
+        shell: pwsh
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+          PRODUCCION: ${{ inputs.identidad_definitiva }}
+        run: |
+          if ($env:PRODUCCION -eq 'true') { python store/build_msix.py --store }
+          else { python store/build_msix.py }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bibliotech-msix-x64
+          path: dist/store/*.msix
+          if-no-files-found: error
