@@ -1,0 +1,5 @@
+/build/
+/dist/
+/signed/
+__pycache__/
+.DS_Store

@@ -1,0 +1,124 @@
+Unicode True
+RequestExecutionLevel user
+!include "MUI2.nsh"
+!include "nsDialogs.nsh"
+!ifndef BRAND
+  !error "Defina BRAND (BiblioTech o Yvotyhub)"
+!endif
+!ifndef ASSISTANT_EXE
+  !error "Defina ASSISTANT_EXE con el asistente generado para el grupo de esa marca"
+!endif
+!ifndef PRODUCT_VERSION
+  !error "Defina PRODUCT_VERSION con cuatro números"
+!endif
+!define MUI_ICON "build/${BRAND}/marca.ico"
+!define MUI_UNICON "build/${BRAND}/marca.ico"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "build/${BRAND}/cabecera.bmp"
+!define MUI_HEADERIMAGE_UNBITMAP "build/${BRAND}/cabecera.bmp"
+Name "Soporte ${BRAND}"
+VIProductVersion "${PRODUCT_VERSION}"
+VIAddVersionKey "ProductName" "Soporte Windows"
+VIAddVersionKey "ProductVersion" "${PRODUCT_VERSION}"
+VIAddVersionKey "FileVersion" "${PRODUCT_VERSION}"
+VIAddVersionKey "FileDescription" "Instalador de Soporte ${BRAND}"
+VIAddVersionKey "OriginalFilename" "Soporte-${BRAND}-Windows.exe"
+VIAddVersionKey "LegalCopyright" "Copyright 2026 Leandro Zappani"
+OutFile "dist/Soporte-${BRAND}-Windows.exe"
+; SIGN_TOOL_COMMAND must sign and verify the file passed as its last argument.
+!ifdef SIGN_TOOL_COMMAND
+  !uninstfinalize '${SIGN_TOOL_COMMAND} "%1"' = 0
+  !finalize '${SIGN_TOOL_COMMAND} "%1"' = 0
+!endif
+InstallDir "$LOCALAPPDATA\Soporte-${BRAND}"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Soporte-${BRAND}"
+Var Organization
+Var OrganizationInput
+Page custom OrganizationPage OrganizationLeave
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Spanish"
+
+Function .onInit
+  ReadRegStr $Organization HKCU "${UNINSTALL_KEY}" "Organization"
+FunctionEnd
+
+Function OrganizationPage
+  !insertmacro MUI_HEADER_TEXT "Identificación para soporte" "Este nombre acompaña tus solicitudes a ${BRAND}."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 4u 100% 12u "Nombre de la empresa o institución"
+  Pop $0
+  ${NSD_CreateText} 0 20u 100% 14u "$Organization"
+  Pop $OrganizationInput
+  SendMessage $OrganizationInput ${EM_SETLIMITTEXT} 80 0
+  ${NSD_CreateLabel} 0 45u 100% 52u "Se instalará un asistente en tu perfil de Windows. Cuando lo abras desde Inicio, enviará este nombre y el del equipo a asistencia.yvotyhub.com. Podrás aceptar o rechazar el acceso al escritorio."
+  Pop $0
+  ${NSD_SetFocus} $OrganizationInput
+  nsDialogs::Show
+FunctionEnd
+
+Function OrganizationLeave
+  ${NSD_GetText} $OrganizationInput $Organization
+  StrCpy $0 0
+  StrCpy $2 ""
+  scan:
+    StrCpy $1 $Organization 1 $0
+    StrCmp $1 "" done
+    ; These characters would change argument boundaries/escaping in a Windows shortcut.
+    StrCmp $1 '"' invalid
+    StrCmp $1 "\" invalid
+    StrCmp $1 "<" invalid
+    StrCmp $1 ">" invalid
+    StrCmp $1 " " next
+    StrCmp $1 "$\t" next
+    StrCpy $2 "text"
+  next:
+    IntOp $0 $0 + 1
+    Goto scan
+  invalid:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Usá un nombre sin comillas dobles rectas, barras invertidas ni signos de mayor o menor."
+    Abort
+  done:
+    StrCmp $2 "" 0 valid
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Ingresá un nombre para que podamos identificar tu solicitud."
+    Abort
+  valid:
+FunctionEnd
+
+Section
+  StrCmp $Organization "" 0 +2
+    Abort "Ingresá el nombre de la biblioteca, empresa o persona desde el instalador."
+  SetShellVarContext current
+  SetOutPath "$INSTDIR"
+  File /oname=Asistente.exe "${ASSISTANT_EXE}"
+  IfErrors 0 +2
+    Abort "Cerrá el asistente y volvé a ejecutar el instalador."
+  File /oname=marca.ico "build/${BRAND}/marca.ico"
+  File /oname=LICENSE.txt "LICENSE"
+  File /oname=NOTICE.txt "NOTICE"
+  WriteUninstaller "$INSTDIR\Desinstalar.exe"
+  CreateShortcut "$SMPROGRAMS\Soporte ${BRAND}.lnk" "$INSTDIR\Asistente.exe" '-visible -connect -l:es-AR -help:"${BRAND} - $Organization"' "$INSTDIR\marca.ico"
+  IfErrors 0 +2
+    Abort "No se pudo crear el acceso en Inicio. Volvé a ejecutar el instalador."
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Organization" "$Organization"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Soporte ${BRAND}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\marca.ico"
+SectionEnd
+Section "Uninstall"
+  SetShellVarContext current
+  Delete "$SMPROGRAMS\Soporte ${BRAND}.lnk"
+  Delete "$INSTDIR\Asistente.exe"
+  Delete "$INSTDIR\LICENSE.txt"
+  Delete "$INSTDIR\NOTICE.txt"
+  Delete "$INSTDIR\marca.ico"
+  Delete "$INSTDIR\Desinstalar.exe"
+  RMDir "$INSTDIR"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+SectionEnd

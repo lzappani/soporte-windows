@@ -1,0 +1,11 @@
+Soporte Windows
+Copyright 2026 Leandro Zappani. Packaging code licensed under Apache License 2.0.
+BiblioTech and Yvotyhub names and logos identify their respective support services.
+Website logo sources:
+https://bibliotech.com.ar/media/website/en-linea.png
+https://yvotyhub.com/media/website/yboty-vector.png
+
+MeshCentral Assistant is a separate upstream component, licensed under Apache 2.0.
+Source, copyright notices and license: https://github.com/Ylianst/MeshCentralAssistant
+Upstream distribution: https://github.com/Ylianst/MeshCentral
+NSIS generates the installer and uninstaller. NSIS licensing: https://nsis.sourceforge.io/License
