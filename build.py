@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0.0"
+VERSION = "0.2.0.0"
 # These immutable pilot downloads are the source of the group-specific *upstream*
 # assistants. No code from the bootstrap installer is executed or repackaged.
 PROFILES = {

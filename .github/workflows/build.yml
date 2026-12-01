@@ -35,15 +35,42 @@ jobs:
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
 
+  verify:
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: instaladores-windows
+          path: candidate
+      - name: Comprobar versión y abrir el formulario de ambas marcas
+        shell: pwsh
+        run: |
+          ./tools/verify-installers.ps1 -Directory candidate -Candidate
+          ./tools/preview-installers.ps1 -Directory (Resolve-Path candidate)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: revision-instaladores
+          path: |
+            candidate/*.png
+            candidate/SHA256SUMS
+          if-no-files-found: error
+
   sign:
     if: github.event_name == 'workflow_dispatch' && inputs.solicitar_firma && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, verify]
     runs-on: windows-2022
     environment: signpath
     permissions:
       actions: read
       contents: read
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -57,16 +84,11 @@ jobs:
           output-artifact-directory: signed
       - name: Verificar los dos instaladores devueltos antes de distribuir
         shell: pwsh
-        run: |
-          foreach ($marca in 'BiblioTech','Yvotyhub') {
-            $f = Get-Item "signed/Soporte-$marca-Windows.exe"
-            $sig = Get-AuthenticodeSignature $f.FullName
-            if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate) {
-              throw "Falta una firma válida con sello de tiempo en $($f.Name)"
-            }
-          }
+        run: ./tools/verify-installers.ps1 -Directory signed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: instaladores-firmados
-          path: signed/Soporte-*-Windows.exe
+          path: |
+            signed/Soporte-*-Windows.exe
+            signed/SHA256SUMS
           if-no-files-found: error

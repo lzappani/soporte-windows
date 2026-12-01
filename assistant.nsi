@@ -13,6 +13,9 @@ RequestExecutionLevel user
 !endif
 !define MUI_ICON "build/${BRAND}/marca.ico"
 !define MUI_UNICON "build/${BRAND}/marca.ico"
+ManifestDPIAware true
+BrandingText " "
+SetFont "Segoe UI" 10
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "build/${BRAND}/cabecera.bmp"
@@ -35,6 +38,7 @@ InstallDir "$LOCALAPPDATA\Soporte-${BRAND}"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Soporte-${BRAND}"
 Var Organization
 Var OrganizationInput
+Var LabelFont
 Page custom OrganizationPage OrganizationLeave
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -42,23 +46,31 @@ Page custom OrganizationPage OrganizationLeave
 !insertmacro MUI_LANGUAGE "Spanish"
 
 Function .onInit
+  CreateFont $LabelFont "Segoe UI" 11 600
   ReadRegStr $Organization HKCU "${UNINSTALL_KEY}" "Organization"
 FunctionEnd
 
 Function OrganizationPage
-  !insertmacro MUI_HEADER_TEXT "Identificación para soporte" "Este nombre acompaña tus solicitudes a ${BRAND}."
+  !insertmacro MUI_HEADER_TEXT "Instalá Soporte ${BRAND}" "Asistencia remota para tu equipo"
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateLabel} 0 4u 100% 12u "Nombre de la empresa o institución"
+  SetCtlColors $0 SYSCLR:8 SYSCLR:5
+  ${NSD_CreateLabel} 10u 10u 90% 16u "Nombre de la empresa o institución"
   Pop $0
-  ${NSD_CreateText} 0 20u 100% 14u "$Organization"
+  SendMessage $0 ${WM_SETFONT} $LabelFont 1
+  SetCtlColors $0 SYSCLR:8 SYSCLR:5
+  ${NSD_CreateText} 10u 30u 92% 18u "$Organization"
   Pop $OrganizationInput
   SendMessage $OrganizationInput ${EM_SETLIMITTEXT} 80 0
-  ${NSD_CreateLabel} 0 45u 100% 52u "Se instalará un asistente en tu perfil de Windows. Cuando lo abras desde Inicio, enviará este nombre y el del equipo a asistencia.yvotyhub.com. Podrás aceptar o rechazar el acceso al escritorio."
+  ${NSD_CreateLabel} 10u 55u 92% 22u "Usamos este nombre para reconocer tu solicitud de soporte."
   Pop $0
+  SetCtlColors $0 SYSCLR:8 SYSCLR:5
+  ${NSD_CreateLabel} 10u 84u 92% 36u "Abrí el asistente desde Inicio cuando necesites ayuda. Vas a poder aceptar o rechazar el acceso a tu escritorio."
+  Pop $0
+  SetCtlColors $0 SYSCLR:8 SYSCLR:5
   ${NSD_SetFocus} $OrganizationInput
   nsDialogs::Show
 FunctionEnd
@@ -109,6 +121,8 @@ Section
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Organization" "$Organization"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Soporte ${BRAND}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${PRODUCT_VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Leandro Zappani"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\marca.ico"
 SectionEnd
 Section "Uninstall"

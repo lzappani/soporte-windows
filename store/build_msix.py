@@ -29,18 +29,19 @@ def manifest(destination, production):
     destination.write_bytes(doc.toxml(encoding="utf-8"))
 
 
-def prepare_assets(folder):
+def prepare_assets(folder, listing):
     folder.mkdir()
     source = ROOT / "assets" / "BiblioTech.png"
     shutil.copyfile(source, folder / "Marca.png")
     with Image.open(source) as logo:
         logo = logo.convert("RGBA")
         logo = logo.crop(logo.getchannel("A").getbbox())
-        for filename, size in [("StoreLogo", 50), ("Logo150", 150), ("Logo44", 44)]:
+        for filename, size in [("StoreLogo", 50), ("Logo150", 150), ("Logo44", 44), ("Icono", 300)]:
             tile = Image.new("RGBA", (size, size), "white")
             fitted = ImageOps.contain(logo, (size, size), Image.Resampling.LANCZOS)
             tile.alpha_composite(fitted, ((size-fitted.width)//2, (size-fitted.height)//2))
-            tile.save(folder / (filename + ".png"))
+            destination = listing if filename == "Icono" else folder
+            tile.save(destination / (filename + ".png"))
 
 
 def build(production):
@@ -56,7 +57,9 @@ def build(production):
         work = Path(temporary)
         layout = work / "layout"
         layout.mkdir()
-        prepare_assets(layout / "Assets")
+        listing = output / "ficha"
+        listing.mkdir(exist_ok=True)
+        prepare_assets(layout / "Assets", listing)
         make_images("BiblioTech", work)
         manifest(layout / "AppxManifest.xml", production)
         for name in ("LICENSE", "NOTICE"):
@@ -70,7 +73,12 @@ def build(production):
         subprocess.run([*compiler, "/target:exe", "/main:BiblioTech.Store.LauncherTests",
                         "/out:" + str(tests), STORE / "Launcher.cs", STORE / "LauncherTests.cs"], check=True)
         shutil.copytree(layout / "Assets", work / "Assets")
-        subprocess.run([tests], check=True, timeout=60)
+        capture = work / "form.png"
+        subprocess.run([tests, capture], check=True, timeout=60)
+        with Image.open(capture) as form:
+            canvas = Image.new("RGB", (1366, 768), "#e9eef2")
+            canvas.paste(form, ((canvas.width-form.width)//2, (canvas.height-form.height)//2))
+            canvas.save(listing / "Primer-inicio.png")
         subprocess.run([makeappx, "pack", "/o", "/d", layout, "/p", package], check=True)
         expanded = work / "expanded"
         subprocess.run([makeappx, "unpack", "/o", "/p", package, "/d", expanded], check=True)

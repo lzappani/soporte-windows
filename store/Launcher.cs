@@ -87,22 +87,33 @@ namespace BiblioTech.Store {
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false; MaximizeBox = false;
-            Font = SystemFonts.MessageBoxFont;
-            ClientSize = new Size(480, 308);
-            var logo = new PictureBox { Left=24, Top=16, Width=176, Height=50, SizeMode=PictureBoxSizeMode.Zoom };
-            logo.ImageLocation = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Marca.png");
+            AutoScaleDimensions = new SizeF(96, 96);
+            Font = new Font("Segoe UI", 10);
+            BackColor = SystemColors.Window;
+            ForeColor = SystemColors.WindowText;
+            ClientSize = new Size(568, 392);
+            var logo = new PictureBox { Left=28, Top=20, Width=178, Height=48, SizeMode=PictureBoxSizeMode.Zoom };
+            logo.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Marca.png"));
             Controls.Add(logo);
-            Controls.Add(new Label { Text="Nombre de la empresa o institución", Left=24, Top=82, Width=432, Height=22 });
-            field.SetBounds(24, 107, 432, 26);
+            Controls.Add(new Label { Text="Solicitar asistencia", Left=28, Top=84, Width=512, Height=40, Font=new Font(Font.FontFamily, 19, FontStyle.Bold) });
+            Controls.Add(new Label { Text="Nombre de la empresa o institución", Left=28, Top=140, Width=512, Height=25 });
+            field.SetBounds(28, 169, 512, 32);
+            field.Font = new Font(Font.FontFamily, 12);
             field.AccessibleName = "Nombre de la empresa o institución";
-            field.MaxLength = 80; field.Text = initial; Controls.Add(field);
-            error.SetBounds(24, 139, 432, 32); Controls.Add(error);
-            Controls.Add(new Label { Left=24, Top=175, Width=432, Height=65,
-                Text="Al abrir el asistente, BiblioTech recibe este nombre, los de tu PC y tu usuario de Windows, y datos técnicos del equipo. Cuando el técnico solicite ver tu escritorio, podés aceptar o rechazar." });
-            var cancel = new Button { Text="Cancelar", DialogResult=DialogResult.Cancel };
-            cancel.SetBounds(202, 253, 94, 32); Controls.Add(cancel);
-            start.Text = "Abrir asistente"; start.DialogResult = DialogResult.OK;
-            start.SetBounds(304, 253, 152, 32); Controls.Add(start);
+            field.MaxLength = 80; field.Text = initial; field.TabIndex = 0; Controls.Add(field);
+            error.SetBounds(28, 203, 512, 35); Controls.Add(error);
+            Controls.Add(new Label { Left=28, Top=246, Width=512, Height=65,
+                Text="Compartís con BiblioTech este nombre, tu usuario de Windows y datos de tu equipo. Cuando el técnico pida acceso al escritorio, podés aceptar o rechazar." });
+            var cancel = new Button { Text="Cancelar", DialogResult=DialogResult.Cancel, TabIndex=2 };
+            cancel.SetBounds(272, 328, 104, 40); Controls.Add(cancel);
+            start.Text = "Abrir asistente"; start.DialogResult = DialogResult.OK; start.TabIndex = 1;
+            if (!SystemInformation.HighContrast) {
+                start.FlatStyle = FlatStyle.Flat;
+                start.FlatAppearance.BorderSize = 0;
+                start.BackColor = Color.FromArgb(27, 70, 96);
+                start.ForeColor = Color.White;
+            }
+            start.SetBounds(388, 328, 152, 40); Controls.Add(start);
             AcceptButton = start; CancelButton = cancel;
             field.TextChanged += delegate { UpdateInput(); };
             Shown += delegate { field.Focus(); };
@@ -110,7 +121,7 @@ namespace BiblioTech.Store {
         }
         void UpdateInput() {
             start.Enabled = Organization != null;
-            error.Text = start.Enabled || field.Text.Length == 0 ? "" : "Ingresá un nombre válido, sin comillas dobles, barras invertidas ni signos < o >.";
+            error.Text = start.Enabled || field.Text.Length == 0 ? "El técnico verá este nombre en tu solicitud." : "Revisá el nombre. Evitá comillas dobles, barras invertidas y signos < o >.";
         }
     }
 }

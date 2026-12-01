@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -12,8 +14,9 @@ namespace BiblioTech.Store {
         static string UnexpectedPrompt(string value) { throw new Exception("Solicitud inesperada de nombre"); }
 
         [STAThread]
-        static void Main() {
+        static void Main(string[] args) {
             Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             string root = @"Software\BiblioTech.Tests\" + Guid.NewGuid();
             string settings = root + @"\Store";
             string legacy = root + @"\Web";
@@ -46,7 +49,13 @@ namespace BiblioTech.Store {
                         bool blankDisabled = !button.Enabled;
                         field.Text = "Biblioteca de Prueba";
                         ok = blankDisabled && button.Enabled && field.AccessibleName == "Nombre de la empresa o institución";
-                        form.BeginInvoke((MethodInvoker)delegate { button.PerformClick(); });
+                        form.BeginInvoke((MethodInvoker)delegate {
+                            using (var image = new Bitmap(form.Width, form.Height)) {
+                                form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));
+                                image.Save(args[0], ImageFormat.Png);
+                            }
+                            button.PerformClick();
+                        });
                     };
                     Check(form.ShowDialog() == DialogResult.OK && ok && form.Organization == "Biblioteca de Prueba", "Formulario");
                 }
