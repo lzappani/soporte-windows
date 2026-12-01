@@ -46,11 +46,14 @@ jobs:
         with:
           name: instaladores-windows
           path: candidate
-      - name: Comprobar versión y abrir el formulario de ambas marcas
+      - name: Probar el formulario y la actualización de ambas marcas
+        env:
+          UPGRADE_RUNNER: ${{ runner.environment }}
         shell: pwsh
         run: |
           ./tools/verify-installers.ps1 -Directory candidate -Candidate
           ./tools/preview-installers.ps1 -Directory (Resolve-Path candidate)
+          ./tools/test-upgrade.ps1 -Directory (Resolve-Path candidate)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: revision-instaladores
