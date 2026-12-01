@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Estado:** piloto sin firma de editor. El proyecto prepara su postulación a SignPath Foundation. Si la Fundación concede el servicio, se publicará aquí y en las páginas de descarga el crédito de firma correspondiente.
+**Estado:** piloto sin firma de editor. El mantenedor presentó la solicitud a SignPath Foundation. La aprobación está pendiente. Si la Fundación concede el servicio, se publicará aquí y en las páginas de descarga el crédito de firma correspondiente.
 
 El mantenedor y autor del empaquetado es [Leandro Zappani](https://github.com/lzappani). Se propone al mantenedor como revisor del código y aprobador manual de versiones. La Fundación deberá confirmar si admite esa distribución de roles en un proyecto unipersonal. Los colaboradores responsables de la firma deben tener MFA en GitHub y SignPath.
 
@@ -11,6 +11,14 @@ La compilación se realiza en GitHub Actions sobre runners alojados por GitHub. 
 La instalación por usuario guarda el nombre ingresado en el registro local y crea el acceso en Inicio. Al abrirlo, el asistente se conecta a asistencia.yvotyhub.com y comunica la organización, el equipo, la cuenta de Windows y datos técnicos del dispositivo. El operador recibe la solicitud de ayuda. El cliente decide sobre el acceso al escritorio y puede cerrar el asistente en cualquier momento. La opción de recordar la autorización dura cinco minutos para el mismo técnico con el proceso abierto. El instalador no configura arranque automático ni servicio de Windows. La desinstalación elimina los archivos de la aplicación, el acceso directo y el dato de organización que guardó el instalador.
 
 Políticas de los servicios: [BiblioTech](https://bibliotech.com.ar/politica-de-privacidad/) · [Yvotyhub](https://yvotyhub.com/politica-de-privacidad/).
+
+## Preparar la entrega del .exe
+
+1. Cuando SignPath apruebe el proyecto, completar la configuración indicada abajo. El alta empresarial de Microsoft Store y la aprobación de SignPath son trámites independientes.
+2. En **Actions → Instaladores Windows**, abrir la ejecución del commit candidato. El trabajo **verify** abre ambos instaladores en Windows y compara sus datos con la política de firma. El artefacto **revision-instaladores** contiene las dos vistas previas y las huellas de los candidatos.
+3. Para firmar, elegir **Run workflow** sobre la rama principal y activar **solicitar_firma**. Revisar el commit y aprobar la solicitud en SignPath.
+4. Descargar **instaladores-firmados**. El flujo comprueba Authenticode y el sello de tiempo de cada archivo y genera su nuevo `SHA256SUMS`. Para repetir la comprobación en Windows, desde el repositorio ejecutar `./tools/verify-installers.ps1 -Directory <carpeta-de-los-firmados>`.
+5. En una PC de prueba con protección habitual, entrar por el enlace que recibiría el cliente, comprobar el editor mostrado, instalar y realizar una sesión atendida. Registrar cualquier aviso de SmartScreen. Distribuir por cada sitio únicamente el candidato firmado y probado de su marca.
 
 ## Postulación y configuración
 

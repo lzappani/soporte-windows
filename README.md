@@ -19,7 +19,7 @@ Para reproducir los perfiles del piloto, el build descarga los instaladores ante
 
 ## Code signing policy
 
-Los instaladores del piloto se distribuyen sin firma de editor. La solicitud de firma gratuita está en preparación. La [política de firma y privacidad](SIGNING.md) describe los artefactos, responsables y tratamiento de datos. Se puede verificar cada versión con su archivo SHA256SUMS.
+Los instaladores del piloto se distribuyen sin firma de editor. El mantenedor presentó la solicitud de firma gratuita a SignPath Foundation. La [política de firma y privacidad](SIGNING.md) describe los artefactos, responsables y tratamiento de datos. Se puede verificar cada versión con su archivo SHA256SUMS.
 
 ## Licencia
 

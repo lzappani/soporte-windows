@@ -32,10 +32,11 @@ def make_images(brand, work):
     with Image.open(ROOT / "assets" / f"{brand}.png") as source:
         image = source.convert("RGBA")
     image = image.crop(image.getchannel("A").getbbox())
-    for name, size, mode in [("cabecera.bmp", (150, 57), "RGB"), ("marca.ico", (256, 256), "RGBA")]:
+    for name, size, mode in [("cabecera.bmp", (300, 114), "RGB"), ("marca.ico", (256, 256), "RGBA")]:
         background = "white" if mode == "RGB" else (0, 0, 0, 0)
         canvas = Image.new(mode, size, background)
-        logo = ImageOps.contain(image, size, Image.Resampling.LANCZOS)
+        bounds = (size[0] - 40, size[1] - 28) if name == "cabecera.bmp" else size
+        logo = ImageOps.contain(image, bounds, Image.Resampling.LANCZOS)
         pos = tuple((a-b)//2 for a,b in zip(size, logo.size))
         if mode == "RGB":
             canvas.paste(logo, pos, logo)

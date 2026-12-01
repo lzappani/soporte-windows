@@ -91,7 +91,7 @@ namespace BiblioTech.Store {
             Font = new Font("Segoe UI", 10);
             BackColor = SystemColors.Window;
             ForeColor = SystemColors.WindowText;
-            ClientSize = new Size(568, 392);
+            ClientSize = new Size(568, 414);
             var logo = new PictureBox { Left=28, Top=20, Width=178, Height=48, SizeMode=PictureBoxSizeMode.Zoom };
             logo.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Marca.png"));
             Controls.Add(logo);
@@ -102,18 +102,25 @@ namespace BiblioTech.Store {
             field.AccessibleName = "Nombre de la empresa o institución";
             field.MaxLength = 80; field.Text = initial; field.TabIndex = 0; Controls.Add(field);
             error.SetBounds(28, 203, 512, 35); Controls.Add(error);
-            Controls.Add(new Label { Left=28, Top=246, Width=512, Height=65,
+            Controls.Add(new Label { Left=28, Top=242, Width=512, Height=65,
                 Text="Compartís con BiblioTech este nombre, tu usuario de Windows y datos de tu equipo. Cuando el técnico pida acceso al escritorio, podés aceptar o rechazar." });
+            var privacy = new LinkLabel { Text="Privacidad del asistente", Left=28, Top=303, Width=220, Height=26, TabIndex=3 };
+            privacy.LinkClicked += delegate {
+                Process.Start(new ProcessStartInfo("https://github.com/lzappani/soporte-windows/blob/main/store/PRIVACIDAD.md") { UseShellExecute = true });
+            };
+            Controls.Add(privacy);
             var cancel = new Button { Text="Cancelar", DialogResult=DialogResult.Cancel, TabIndex=2 };
-            cancel.SetBounds(272, 328, 104, 40); Controls.Add(cancel);
+            cancel.SetBounds(272, 348, 104, 40); Controls.Add(cancel);
             start.Text = "Abrir asistente"; start.DialogResult = DialogResult.OK; start.TabIndex = 1;
             if (!SystemInformation.HighContrast) {
+                cancel.FlatStyle = FlatStyle.Flat;
+                cancel.FlatAppearance.BorderColor = Color.FromArgb(152, 163, 157);
                 start.FlatStyle = FlatStyle.Flat;
                 start.FlatAppearance.BorderSize = 0;
-                start.BackColor = Color.FromArgb(27, 70, 96);
+                start.BackColor = Color.FromArgb(17, 107, 54);
                 start.ForeColor = Color.White;
             }
-            start.SetBounds(388, 328, 152, 40); Controls.Add(start);
+            start.SetBounds(388, 348, 152, 40); Controls.Add(start);
             AcceptButton = start; CancelButton = cancel;
             field.TextChanged += delegate { UpdateInput(); };
             Shown += delegate { field.Focus(); };
