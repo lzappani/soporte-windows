@@ -26,18 +26,16 @@ public static class InstallerWindow {
     }
 }
 '@
-foreach ($brand in 'BiblioTech','Yvotyhub') {
-    $file = Join-Path $Directory "Soporte-$brand-Windows.exe"
-    $proc = Start-Process -FilePath $file -PassThru
+function Save-ProductWindow($proc, $output, $expectedTitle) {
     try {
         $limit = [DateTime]::UtcNow.AddSeconds(20)
         do {
             Start-Sleep -Milliseconds 250
             $proc.Refresh()
             $hwnd = $proc.MainWindowHandle
-            $ready = [InstallerWindow]::HasField($hwnd)
+            $ready = if ($expectedTitle) { $hwnd -ne [IntPtr]::Zero -and $proc.MainWindowTitle -ceq $expectedTitle } else { [InstallerWindow]::HasField($hwnd) }
         } until ($ready -or [DateTime]::UtcNow -gt $limit)
-        if (!$ready) { throw "No apareció el formulario de $brand" }
+        if (!$ready) { throw "No apareció la ventana esperada para $output. Título visible: $($proc.MainWindowTitle)" }
         $rect = New-Object InstallerWindow+Bounds
         if (!([InstallerWindow]::GetWindowRect($hwnd, [ref]$rect))) { throw 'Falta la ventana' }
         $image = [Drawing.Bitmap]::new(($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top))
@@ -46,10 +44,34 @@ foreach ($brand in 'BiblioTech','Yvotyhub') {
         try {
             if (!([InstallerWindow]::PrintWindow($hwnd, $dc, 2))) { throw 'No se pudo capturar la ventana' }
         } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
-        try { $image.Save((Join-Path $Directory "$brand.png"), [Drawing.Imaging.ImageFormat]::Png) }
+        try { $image.Save($output, [Drawing.Imaging.ImageFormat]::Png) }
         finally { $image.Dispose() }
     } finally {
         if (!$proc.HasExited) { $proc.Kill(); $proc.WaitForExit() }
         $proc.Dispose()
     }
+}
+
+foreach ($brand in 'BiblioTech','Yvotyhub') {
+    $file = Join-Path $Directory "Soporte-$brand-Windows.exe"
+    Save-ProductWindow (Start-Process -FilePath $file -PassThru) (Join-Path $Directory "$brand.png") $null
+
+    $preview = Join-Path $env:RUNNER_TEMP ("vista-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $preview | Out-Null
+    7z e -y "-o$preview" $file Asistente.exe Asistente.msh | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la extracción del candidato' }
+    $msh = Join-Path $preview 'Asistente.msh'
+    $lines = Get-Content -LiteralPath $msh
+    $title = "Soporte $brand"
+    if ($lines -cnotcontains "Title=$title") { throw "Falta el título de $brand" }
+    $image = @($lines | Where-Object { $_.StartsWith('Image=') })
+    if ($image.Count -ne 1) { throw "Falta el logo de $brand" }
+    # Exercise the real UI offline. Use a separate copy of the profile with a
+    # loopback destination, an inert group and pin, and automatic connection off.
+    $dummy = '00' * 48
+    @("MeshID=0x$dummy", "ServerID=$dummy", 'MeshServer=wss://127.0.0.1:1/agent.ashx',
+      'AutoConnect=0', "Title=$title", $image[0]) | Set-Content -LiteralPath $msh -Encoding ascii
+    $exe = Join-Path $preview 'Asistente.exe'
+    $client = Start-Process -FilePath $exe -WorkingDirectory $preview -ArgumentList '-visible','-noupdate','-l:es-AR' -PassThru
+    Save-ProductWindow $client (Join-Path $Directory "Asistente-$brand.png") $title
 }

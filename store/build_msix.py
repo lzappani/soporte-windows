@@ -65,6 +65,7 @@ def build(production):
         for name in ("LICENSE", "NOTICE"):
             shutil.copyfile(ROOT / name, layout / (name + ".txt"))
         shutil.copyfile(assistant, layout / "Asistente.exe")
+        shutil.copyfile(assistant.with_suffix(".msh"), layout / "Asistente.msh")
         compiler = [csc, "/nologo", "/platform:x64", "/optimize+", "/codepage:65001",
                     "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll"]
         subprocess.run([*compiler, "/target:winexe", "/win32icon:" + str(work / "marca.ico"),

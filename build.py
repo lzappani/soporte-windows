@@ -1,7 +1,10 @@
 """Build the two branded, per-user Windows installers on Linux."""
+import base64
 import hashlib
+import io
 from pathlib import Path
 import subprocess
+import shutil
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
@@ -9,6 +12,8 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent
 VERSION = "0.2.0.0"
+UPSTREAM_URL = "https://raw.githubusercontent.com/Ylianst/MeshCentral/01f2d97fd818bbc7c7bb61a0d93c580e8eb10ba4/agents/MeshCentralAssistant.exe"
+UPSTREAM_SHA256 = "b4a974f75435a50b2ebdcdc862eeb5ac310a4b68b44a8b3bce8e46b9e60dcb99"
 # These immutable pilot downloads are the source of the group-specific *upstream*
 # assistants. No code from the bootstrap installer is executed or repackaged.
 PROFILES = {
@@ -47,37 +52,69 @@ def make_images(brand, work):
 def extract_assistant(package, dest):
     subprocess.run(["7z", "e", "-y", f"-o{dest}", str(package), "Asistente.exe"], check=True, stdout=subprocess.DEVNULL)
 
+def download_verified(url, digest, target):
+    if not target.exists():
+        with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 SoporteWindows-Build"}), timeout=60) as response:
+            content = response.read(8_000_001)
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError("Descarga inesperada: " + target.name)
+        target.write_bytes(content)
+    check_file(target, digest)
+
+
 def prepare_assistant(brand):
     url, package_hash, assistant_hash = PROFILES[brand]
     work = ROOT / "build" / brand
     work.mkdir(parents=True, exist_ok=True)
     pilot = work / "piloto.exe"
-    if not pilot.exists():
-        with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 SoporteWindows-Build/0.1"}), timeout=60) as response:
-            content = response.read(8_000_001)
-        if hashlib.sha256(content).hexdigest() != package_hash:
-            raise ValueError(f"Descarga inesperada: {brand}")
-        pilot.write_bytes(content)
-    check_file(pilot, package_hash)
-    extract_assistant(pilot, work)
+    download_verified(url, package_hash, pilot)
+    donor = work / "perfil-original"
+    donor.mkdir(exist_ok=True)
+    extract_assistant(pilot, donor)
+    original = donor / "Asistente.exe"
+    check_file(original, assistant_hash)
+    # Read the profile exported by MeshCentral. Keep its group, server pin, and flags.
+    data = original.read_bytes()
+    size = int.from_bytes(data[-20:-16], "big")
+    if data[-16:].hex() != "b996015880544a19b7f7e9be44914c19" or not 0 < size < len(data) - 20:
+        raise ValueError("El piloto no contiene el perfil MSH esperado")
+    profile = data[-20-size:-20]
+    fields = dict(line.split(b"=", 1) for line in profile.splitlines() if line)
+    if not {b"MeshID", b"ServerID", b"MeshServer", b"AutoConnect"} <= fields.keys() or b"Title" in fields or b"Image" in fields:
+        raise ValueError("El perfil exportado cambió")
+    if fields[b"MeshServer"] != b"wss://asistencia.yvotyhub.com:443/agent.ashx" or fields[b"AutoConnect"] != b"3":
+        raise ValueError("Servidor o modo de inicio inesperado")
+    with Image.open(ROOT / "assets" / (brand + ".png")) as source:
+        logo = source.convert("RGBA")
+        logo = logo.crop(logo.getchannel("A").getbbox())
+        logo.thumbnail((116, 116), Image.Resampling.LANCZOS)
+        tile = Image.new("RGBA", (128, 128), "white")
+        tile.alpha_composite(logo, ((128-logo.width)//2, (128-logo.height)//2))
+        stream = io.BytesIO()
+        tile.save(stream, format="PNG")
+    branding = b"Title=Soporte " + brand.encode("ascii") + b"\r\nImage=" + base64.b64encode(stream.getvalue()) + b"\r\n"
+    (work / "Asistente.msh").write_bytes(profile.rstrip(b"\r\n") + b"\r\n" + branding)
+    # Official separate-profile mode: ship the original executable byte for byte.
     assistant = work / "Asistente.exe"
-    check_file(assistant, assistant_hash)
+    upstream = work / "MeshCentralAssistant-original.exe"
+    download_verified(UPSTREAM_URL, UPSTREAM_SHA256, upstream)
+    shutil.copyfile(upstream, assistant)
     return assistant
 
 def build(brand):
     import pefile
     assistant = prepare_assistant(brand)
     work = assistant.parent
-    assistant_hash = PROFILES[brand][2]
     make_images(brand, work)
     subprocess.run(["makensis", "-V2", f"-DBRAND={brand}", f"-DPRODUCT_VERSION={VERSION}",
                     f"-DASSISTANT_EXE={assistant}", "assistant.nsi"], cwd=ROOT, check=True)
     installer = ROOT / "dist" / f"Soporte-{brand}-Windows.exe"
     with TemporaryDirectory() as tmp:
         extract_assistant(installer, tmp)
-        check_file(Path(tmp) / "Asistente.exe", assistant_hash)
-        subprocess.run(["7z", "e", "-y", f"-o{tmp}", str(installer), "marca.ico", "Desinstalar.exe"],
+        check_file(Path(tmp) / "Asistente.exe", UPSTREAM_SHA256)
+        subprocess.run(["7z", "e", "-y", f"-o{tmp}", str(installer), "Asistente.msh", "marca.ico", "Desinstalar.exe"],
                        check=True, stdout=subprocess.DEVNULL)
+        assert (Path(tmp) / "Asistente.msh").read_bytes() == assistant.with_suffix(".msh").read_bytes()
         assert (Path(tmp) / "marca.ico").read_bytes() == (work / "marca.ico").read_bytes()
         assert (Path(tmp) / "Desinstalar.exe").is_file()
     with pefile.PE(str(installer)) as pe:

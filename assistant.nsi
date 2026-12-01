@@ -111,6 +111,9 @@ Section
   File /oname=Asistente.exe "${ASSISTANT_EXE}"
   IfErrors 0 +2
     Abort "Cerrá el asistente y volvé a ejecutar el instalador."
+  File /oname=Asistente.msh "build/${BRAND}/Asistente.msh"
+  IfErrors 0 +2
+    Abort "No se pudo instalar el perfil de soporte."
   File /oname=marca.ico "build/${BRAND}/marca.ico"
   File /oname=LICENSE.txt "LICENSE"
   File /oname=NOTICE.txt "NOTICE"
@@ -129,6 +132,7 @@ Section "Uninstall"
   SetShellVarContext current
   Delete "$SMPROGRAMS\Soporte ${BRAND}.lnk"
   Delete "$INSTDIR\Asistente.exe"
+  Delete "$INSTDIR\Asistente.msh"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\NOTICE.txt"
   Delete "$INSTDIR\marca.ico"
