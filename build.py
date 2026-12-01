@@ -87,13 +87,21 @@ def prepare_assistant(brand):
     with Image.open(ROOT / "assets" / (brand + ".png")) as source:
         logo = source.convert("RGBA")
         logo = logo.crop(logo.getchannel("A").getbbox())
-        logo.thumbnail((100, 84), Image.Resampling.LANCZOS)
-        # Leave the Assistant's status background visible around the brand mark.
-        tile = Image.new("RGBA", (128, 128))
-        x, y = (128-logo.width)//2, (128-logo.height)//2
-        ImageDraw.Draw(tile).rounded_rectangle((x-6, y-6, x+logo.width+5, y+logo.height+5),
-                                               radius=8, fill="white")
-        tile.alpha_composite(logo, (x, y))
+        # This artwork sits over the official red/amber/green status graphic.
+        # Match the form background, showing the status color through a small dot.
+        # Only the black lettering needs its light variant on the dark surface.
+        pixels = logo.load()
+        for y in range(logo.height):
+            for x in range(logo.width):
+                r, g, b, alpha = pixels[x, y]
+                if max(r, g, b) <= 65 and max(r, g, b) - min(r, g, b) <= 6:
+                    pixels[x, y] = (248, 251, 255, alpha)
+        logo.thumbnail((116, 84), Image.Resampling.LANCZOS)
+        tile = Image.new("RGBA", (128, 128), (28, 79, 130, 255))
+        tile.alpha_composite(logo, ((128-logo.width)//2, (128-logo.height)//2))
+        draw = ImageDraw.Draw(tile)
+        draw.ellipse((85, 10, 96, 21), fill=(220, 234, 247, 255))
+        draw.ellipse((87, 12, 94, 19), fill=(0, 0, 0, 0))
         stream = io.BytesIO()
         tile.save(stream, format="PNG")
     branding = b"Title=Soporte " + brand.encode("ascii") + b"\r\nImage=" + base64.b64encode(stream.getvalue()) + b"\r\n"
