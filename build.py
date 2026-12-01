@@ -8,7 +8,7 @@ import shutil
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parent
 VERSION = "0.2.0.0"
@@ -87,9 +87,13 @@ def prepare_assistant(brand):
     with Image.open(ROOT / "assets" / (brand + ".png")) as source:
         logo = source.convert("RGBA")
         logo = logo.crop(logo.getchannel("A").getbbox())
-        logo.thumbnail((116, 116), Image.Resampling.LANCZOS)
-        tile = Image.new("RGBA", (128, 128), "white")
-        tile.alpha_composite(logo, ((128-logo.width)//2, (128-logo.height)//2))
+        logo.thumbnail((100, 84), Image.Resampling.LANCZOS)
+        # Leave the Assistant's status background visible around the brand mark.
+        tile = Image.new("RGBA", (128, 128))
+        x, y = (128-logo.width)//2, (128-logo.height)//2
+        ImageDraw.Draw(tile).rounded_rectangle((x-6, y-6, x+logo.width+5, y+logo.height+5),
+                                               radius=8, fill="white")
+        tile.alpha_composite(logo, (x, y))
         stream = io.BytesIO()
         tile.save(stream, format="PNG")
     branding = b"Title=Soporte " + brand.encode("ascii") + b"\r\nImage=" + base64.b64encode(stream.getvalue()) + b"\r\n"
