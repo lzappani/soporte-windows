@@ -1,9 +1,9 @@
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
-    <pe-file path="Soporte-BiblioTech-Windows.exe" original-filename="Soporte-BiblioTech-Windows.exe" product-name="Soporte Windows" product-version="0.2.0.0">
+    <pe-file path="Soporte-BiblioTech-Windows.exe" original-filename="Soporte-BiblioTech-Windows.exe" product-name="Soporte Windows" product-version="0.2.1.0">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="Soporte-Yvotyhub-Windows.exe" original-filename="Soporte-Yvotyhub-Windows.exe" product-name="Soporte Windows" product-version="0.2.0.0">
+    <pe-file path="Soporte-Yvotyhub-Windows.exe" original-filename="Soporte-Yvotyhub-Windows.exe" product-name="Soporte Windows" product-version="0.2.1.0">
       <authenticode-sign />
     </pe-file>
   </zip-file>

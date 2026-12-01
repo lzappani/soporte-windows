@@ -108,6 +108,12 @@ Section
     Abort "Ingresá el nombre de la biblioteca, empresa o persona desde el instalador."
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  File /oname=Soporte.exe "build/${BRAND}/Soporte.exe"
+  IfErrors 0 +2
+    Abort "No se pudo instalar el iniciador de soporte."
+  ExecWait '"$INSTDIR\Soporte.exe" --prepare' $0
+  StrCmp $0 "0" +2
+    Abort "No se pudo preparar la identidad de la marca. Revisá los permisos del usuario y .NET Framework 4.8."
   File /oname=Asistente.exe "${ASSISTANT_EXE}"
   IfErrors 0 +2
     Abort "Cerrá el asistente y volvé a ejecutar el instalador."
@@ -118,7 +124,7 @@ Section
   File /oname=LICENSE.txt "LICENSE"
   File /oname=NOTICE.txt "NOTICE"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  CreateShortcut "$SMPROGRAMS\Soporte ${BRAND}.lnk" "$INSTDIR\Asistente.exe" '-visible -connect -l:es-AR -help:"${BRAND} - $Organization"' "$INSTDIR\marca.ico"
+  CreateShortcut "$SMPROGRAMS\Soporte ${BRAND}.lnk" "$INSTDIR\Soporte.exe" '"${BRAND} - $Organization"' "$INSTDIR\marca.ico"
   IfErrors 0 +2
     Abort "No se pudo crear el acceso en Inicio. Volvé a ejecutar el instalador."
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Organization" "$Organization"
@@ -131,6 +137,8 @@ SectionEnd
 Section "Uninstall"
   SetShellVarContext current
   Delete "$SMPROGRAMS\Soporte ${BRAND}.lnk"
+  Delete "$INSTDIR\Soporte.exe"
+  Delete "$INSTDIR\Asistente.p12"
   Delete "$INSTDIR\Asistente.exe"
   Delete "$INSTDIR\Asistente.msh"
   Delete "$INSTDIR\LICENSE.txt"

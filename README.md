@@ -9,7 +9,7 @@ Instaladores de asistencia remota atendida para BiblioTech e Yvotyhub. Durante l
 En Ubuntu 24.04, con Python del sistema:
 
 ```sh
-sudo apt-get install nsis p7zip-full python3-pil python3-pefile ca-certificates
+sudo apt-get install nsis mono-devel p7zip-full python3-pil python3-pefile ca-certificates
 /usr/bin/python3 build.py
 ```
 
@@ -28,3 +28,7 @@ Código de empaquetado bajo [Apache License 2.0](LICENSE). Los logos y nombres i
 ## Microsoft Store
 
 La edición piloto de **Soporte BiblioTech** guarda el nombre de la institución en el primer inicio. Las instrucciones para reservar el nombre, compilar el paquete y probarlo con una biblioteca están en la [guía de Microsoft Store](store/README.md).
+
+### Dos marcas en el mismo usuario de Windows
+
+Desde 0.2.1 cada instalación genera en la PC su propio certificado de dispositivo de 3072 bits. MeshCentral Assistant carga su perfil y su identidad portátil desde el directorio de esa marca. La reinstalación conserva el certificado y el nombre. El acceso de Inicio comprueba la identidad antes de abrir el asistente oficial. Para cambiar de marca, elegir **Salir** y abrir el otro acceso. El primer uso de esta edición en una PC del piloto anterior puede crear una ficha nueva. Los eventos históricos siguen asociados a la ficha original. El operador ve el nombre de la institución cuando recibe la solicitud de ayuda. Para mostrar el alias en Mis dispositivos, desmarcar **Nombre del Sistema Operativo**.

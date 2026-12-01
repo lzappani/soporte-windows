@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.2.0.0"
+VERSION = "0.2.1.0"
 UPSTREAM_URL = "https://raw.githubusercontent.com/Ylianst/MeshCentral/01f2d97fd818bbc7c7bb61a0d93c580e8eb10ba4/agents/MeshCentralAssistant.exe"
 UPSTREAM_SHA256 = "b4a974f75435a50b2ebdcdc862eeb5ac310a4b68b44a8b3bce8e46b9e60dcb99"
 PROFILE_SHA256 = {
@@ -100,15 +100,19 @@ def build(brand):
     assistant = prepare_assistant(brand)
     work = assistant.parent
     make_images(brand, work)
+    subprocess.run(["mcs", "-sdk:4.8", "-target:winexe", "-r:System.Windows.Forms",
+                    "-r:System.Core", "-r:System.Security", "-out:" + str(work / "Soporte.exe"),
+                    str(ROOT / "tools" / "AssistantIdentity.cs")], check=True)
     subprocess.run(["makensis", "-V2", f"-DBRAND={brand}", f"-DPRODUCT_VERSION={VERSION}",
                     f"-DASSISTANT_EXE={assistant}", "assistant.nsi"], cwd=ROOT, check=True)
     installer = ROOT / "dist" / f"Soporte-{brand}-Windows.exe"
     with TemporaryDirectory() as tmp:
         extract_assistant(installer, tmp)
         check_file(Path(tmp) / "Asistente.exe", UPSTREAM_SHA256)
-        subprocess.run(["7z", "e", "-y", f"-o{tmp}", str(installer), "Asistente.msh", "marca.ico", "Desinstalar.exe"],
+        subprocess.run(["7z", "e", "-y", f"-o{tmp}", str(installer), "Asistente.msh", "Soporte.exe", "marca.ico", "Desinstalar.exe"],
                        check=True, stdout=subprocess.DEVNULL)
         assert (Path(tmp) / "Asistente.msh").read_bytes() == assistant.with_suffix(".msh").read_bytes()
+        assert (Path(tmp) / "Soporte.exe").read_bytes() == (work / "Soporte.exe").read_bytes()
         assert (Path(tmp) / "marca.ico").read_bytes() == (work / "marca.ico").read_bytes()
         assert (Path(tmp) / "Desinstalar.exe").is_file()
     with pefile.PE(str(installer)) as pe:

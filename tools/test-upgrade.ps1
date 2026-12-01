@@ -5,6 +5,30 @@ if ($env:UPGRADE_RUNNER -ne 'github-hosted') { throw 'Esta prueba requiere un ru
 
 $hive = [Microsoft.Win32.RegistryKey]::OpenBaseKey('CurrentUser', 'Registry32')
 $shell = New-Object -ComObject WScript.Shell
+# Exercise the pinned Assistant's own certificate loader without starting its UI or network.
+$probeDir = Join-Path $env:RUNNER_TEMP 'identity-probe'
+New-Item -ItemType Directory -Path $probeDir | Out-Null
+$probe = Join-Path $probeDir 'Verify.exe'
+$source = Join-Path $probeDir 'Verify.cs'
+@'
+using System;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Security.Cryptography.X509Certificates;
+class Verify {
+    static int Main(string[] args) {
+        var type = Assembly.LoadFrom(args[0]).GetType("MeshAssistant.MeshCentralAgent", true);
+        var agent = FormatterServices.GetUninitializedObject(type);
+        var load = type.GetMethod("LoadAgentCertificate", BindingFlags.Instance | BindingFlags.NonPublic);
+        using (var cert = (X509Certificate2)load.Invoke(agent, null)) {
+            return cert.HasPrivateKey && cert.Thumbprint == args[1] ? 0 : 1;
+        }
+    }
+}
+'@ | Set-Content $source
+& "$env:WINDIR/Microsoft.NET/Framework/v4.0.30319/csc.exe" /nologo "/out:$probe" $source
+if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de la prueba del asistente oficial.' }
+$identities = @()
 foreach ($brand in 'BiblioTech', 'Yvotyhub') {
     $file = (Get-Item (Join-Path $Directory "Soporte-$brand-Windows.exe")).FullName
     $folder = Join-Path $env:LOCALAPPDATA "Soporte-$brand"
@@ -24,9 +48,9 @@ foreach ($brand in 'BiblioTech', 'Yvotyhub') {
     if ($process.ExitCode -ne 0) { throw "Falló la actualización de $brand." }
 
     $extracted = Join-Path $env:RUNNER_TEMP "contenido-$brand"
-    7z e -y "-o$extracted" $file Asistente.exe Asistente.msh | Out-Null
+    7z e -y "-o$extracted" $file Asistente.exe Asistente.msh Soporte.exe | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "No se pudo leer el paquete de $brand." }
-    foreach ($name in 'Asistente.exe', 'Asistente.msh') {
+    foreach ($name in 'Asistente.exe', 'Asistente.msh', 'Soporte.exe') {
         if ((Get-FileHash (Join-Path $folder $name)).Hash -ne (Get-FileHash (Join-Path $extracted $name)).Hash) {
             throw "El archivo instalado no corresponde al candidato: $brand / $name"
         }
@@ -38,10 +62,29 @@ foreach ($brand in 'BiblioTech', 'Yvotyhub') {
     }
     $key.Close()
     $shortcut = $shell.CreateShortcut($link)
-    if ($shortcut.TargetPath -ne $assistant -or
-        $shortcut.Arguments -cne ('-visible -connect -l:es-AR -help:"{0} - {1}"' -f $brand, $organization)) {
+    if ($shortcut.TargetPath -ne (Join-Path $folder 'Soporte.exe') -or
+        $shortcut.Arguments -cne ('"{0} - {1}"' -f $brand, $organization)) {
         throw "El acceso de Inicio no conserva la marca y el nombre de $brand."
+    }
+    $identity = Join-Path $folder 'Asistente.p12'
+    $acl = Get-Acl $identity
+    if (!$acl.AreAccessRulesProtected -or $acl.Access.Count -ne 1) { throw "ACL inesperada en $brand." }
+    $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+        $identity, 'dummy', [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
+    if (!$cert.HasPrivateKey) { throw "Falta identidad en $brand." }
+    $identities += $cert.Thumbprint
+    $probeCert = Join-Path $probeDir 'Verify.p12'
+    New-Item -ItemType HardLink -Path $probeCert -Target $identity | Out-Null
+    try {
+        & $probe $assistant $cert.Thumbprint
+        if ($LASTEXITCODE -ne 0) { throw "El asistente oficial leyó otra identidad para $brand." }
+    } finally { Remove-Item -LiteralPath $probeCert; $cert.Dispose() }
+    $before = (Get-FileHash $identity).Hash
+    $update = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru
+    if ($update.ExitCode -ne 0 -or (Get-FileHash $identity).Hash -ne $before) {
+        throw "La reinstalación cambió la identidad de $brand."
     }
     Write-Output "$brand verificado: reemplazo del ejecutable y del perfil, nombre, versión y acceso en Inicio."
 }
+if (($identities | Select-Object -Unique).Count -ne 2) { throw 'Las marcas comparten una identidad.' }
 $hive.Close()
