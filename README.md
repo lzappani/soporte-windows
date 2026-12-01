@@ -15,11 +15,11 @@ sudo apt-get install nsis p7zip-full python3-pil python3-pefile ca-certificates
 
 Los archivos quedan en `dist/`. El código de este repositorio genera los dos envoltorios NSIS. El ejecutable interior es el [MeshCentral Assistant oficial](https://github.com/Ylianst/MeshCentralAssistant), con un perfil de grupo por marca. El binario base de [MeshCentral 1.3.2](https://github.com/Ylianst/MeshCentral/blob/01f2d97fd818bbc7c7bb61a0d93c580e8eb10ba4/agents/MeshCentralAssistant.exe) tiene SHA-256 `b4a974f75435a50b2ebdcdc862eeb5ac310a4b68b44a8b3bce8e46b9e60dcb99`.
 
-La compilación verifica los instaladores anteriores y sus asistentes exportados por SHA-256. Lee de ellos el perfil de cada marca y conserva el servidor, la huella del certificado, el grupo y el modo de conexión. Agrega el título y el logo en el archivo oficial de configuración `Asistente.msh` junto al ejecutable original de MeshCentral 1.3.2. Comprueba el ejecutable por SHA-256 y compara el perfil extraído del resultado. Las fuentes y las huellas están en [build.py](build.py). El logo del sitio se convierte en cabecera e icono a partir de los PNG de [assets](assets/).
+La compilación lee de [profiles](profiles/) el perfil que se distribuye con cada marca y conserva el servidor, la huella del certificado, el grupo y el modo de conexión. Agrega el título y el logo en el archivo oficial de configuración `Asistente.msh` junto al ejecutable original de MeshCentral 1.3.2. Comprueba el ejecutable por SHA-256 y compara el perfil extraído del resultado. Las fuentes y las huellas están en [build.py](build.py). El logo del sitio se convierte en cabecera e icono a partir de los PNG de [assets](assets/).
 
 ## Code signing policy
 
-Los instaladores del piloto se distribuyen sin firma de editor. El mantenedor presentó la solicitud de firma gratuita a SignPath Foundation. La [política de firma y privacidad](SIGNING.md) describe los artefactos, responsables y tratamiento de datos. Se puede verificar cada versión con su archivo SHA256SUMS.
+Los instaladores ofrecidos en ambas webs llevan la autofirma de Leandro Zappani y un sello de tiempo de DigiCert. Windows puede mostrar un aviso de editor desconocido. El mantenedor presentó la solicitud de firma gratuita a SignPath Foundation. La [política de firma y privacidad](SIGNING.md) describe los artefactos, responsables y tratamiento de datos. Se puede verificar cada versión con su archivo SHA256SUMS.
 
 ## Licencia
 

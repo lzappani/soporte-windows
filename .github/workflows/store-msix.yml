@@ -2,9 +2,9 @@ name: Microsoft Store BiblioTech
 on:
   push:
     branches: [main]
-    paths: ['store/**', 'assets/BiblioTech.png', 'build.py', '.github/workflows/store-msix.yml']
+    paths: ['store/**', 'assets/BiblioTech.png', 'profiles/BiblioTech.msh', 'build.py', '.github/workflows/store-msix.yml']
   pull_request:
-    paths: ['store/**', 'assets/BiblioTech.png', 'build.py', '.github/workflows/store-msix.yml']
+    paths: ['store/**', 'assets/BiblioTech.png', 'profiles/BiblioTech.msh', 'build.py', '.github/workflows/store-msix.yml']
   workflow_dispatch:
     inputs:
       identidad_definitiva:

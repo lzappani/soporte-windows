@@ -1,10 +1,10 @@
 # Code signing policy
 
-**Estado:** piloto sin firma de editor. El mantenedor presentó la solicitud a SignPath Foundation. La aprobación está pendiente. Si la Fundación concede el servicio, se publicará aquí y en las páginas de descarga el crédito de firma correspondiente.
+Los instaladores ofrecidos en las webs llevan una firma Authenticode autofirmada de Leandro Zappani y un sello de tiempo de DigiCert. Huella SHA-256 del certificado de esta edición: `D7328FD9165E72476AC2CF01E97ACAD5E4C6D52E8EC8E86DF1D8185E261BEC0E`. El ejecutable del asistente incluido conserva los bytes de la edición distribuida. El mantenedor presentó la solicitud a SignPath Foundation. La aprobación está pendiente. Si la Fundación concede el servicio, se publicará aquí y en las páginas de descarga el crédito de firma correspondiente.
 
 El mantenedor y autor del empaquetado es [Leandro Zappani](https://github.com/lzappani). Se propone al mantenedor como revisor del código y aprobador manual de versiones. La Fundación deberá confirmar si admite esa distribución de roles en un proyecto unipersonal. Los colaboradores responsables de la firma deben tener MFA en GitHub y SignPath.
 
-La compilación se realiza en GitHub Actions sobre runners alojados por GitHub. Cada build verifica las dependencias por huella, compila, extrae el resultado y verifica sus metadatos. El flujo de firma propuesto acepta únicamente los dos instaladores externos de la versión aprobada. El ejecutable de MeshCentral pertenece al proveedor y se redistribuye byte a byte. La configuración propuesta tampoco firma por separado el desinstalador interno que genera NSIS. Toda firma de lanzamiento exige revisión del commit, aprobación humana en SignPath y verificación de Authenticode y del sello de tiempo en Windows antes de distribuir.
+La compilación se realiza en GitHub Actions sobre runners alojados por GitHub. Cada build verifica las dependencias por huella, compila, extrae el resultado y verifica sus metadatos. El flujo de firma propuesto acepta únicamente los dos instaladores externos de la versión aprobada. El ejecutable de MeshCentral pertenece al proveedor y se redistribuye byte a byte. La configuración propuesta tampoco firma por separado el desinstalador interno que genera NSIS. Una firma de lanzamiento con SignPath exige revisión del commit, aprobación humana en SignPath y verificación de Authenticode y del sello de tiempo en Windows antes de distribuir.
 
 ## Privacidad y permisos
 

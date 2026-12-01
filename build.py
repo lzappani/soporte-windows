@@ -14,19 +14,9 @@ ROOT = Path(__file__).resolve().parent
 VERSION = "0.2.0.0"
 UPSTREAM_URL = "https://raw.githubusercontent.com/Ylianst/MeshCentral/01f2d97fd818bbc7c7bb61a0d93c580e8eb10ba4/agents/MeshCentralAssistant.exe"
 UPSTREAM_SHA256 = "b4a974f75435a50b2ebdcdc862eeb5ac310a4b68b44a8b3bce8e46b9e60dcb99"
-# These immutable pilot downloads are the source of the group-specific *upstream*
-# assistants. No code from the bootstrap installer is executed or repackaged.
-PROFILES = {
-    "BiblioTech": (
-        "https://bibliotech.com.ar/soporte/windows/6e12f7121a442c48/Soporte-BiblioTech-Windows.exe",
-        "6e12f7121a442c48153b54ab68abbf7aaf37744fa174878a6052f89ee13b67a0",
-        "dbbed61fbbf0d2b5b80dd539921ec07750b992233b7a78c3e6fc4bb13e8b24ba",
-    ),
-    "Yvotyhub": (
-        "https://yvotyhub.com/soporte/windows/e0f4e26dc327604b/Soporte-Yvotyhub-Windows.exe",
-        "e0f4e26dc327604b2990ca493ce16635bf83de7d623699439cddd157f08c7b9d",
-        "4e12f9c403c4aa12cd6d11ec3ad390ece7dfffaac1f7d576352a3ff517ec88e6",
-    ),
+PROFILE_SHA256 = {
+    "BiblioTech": "8dab1176d7c771573da01c23d734e0c960d8afafb513ce480e8c655bb62e610c",
+    "Yvotyhub": "9420ec4e642e4bc6e3741770c96a3f04a1f7a6f0c66348db10a28550e5668df6",
 }
 
 def check_file(path, expected):
@@ -63,25 +53,17 @@ def download_verified(url, digest, target):
 
 
 def prepare_assistant(brand):
-    url, package_hash, assistant_hash = PROFILES[brand]
     work = ROOT / "build" / brand
     work.mkdir(parents=True, exist_ok=True)
-    pilot = work / "piloto.exe"
-    download_verified(url, package_hash, pilot)
-    donor = work / "perfil-original"
-    donor.mkdir(exist_ok=True)
-    extract_assistant(pilot, donor)
-    original = donor / "Asistente.exe"
-    check_file(original, assistant_hash)
-    # Read the profile exported by MeshCentral. Keep its group, server pin, and flags.
-    data = original.read_bytes()
-    size = int.from_bytes(data[-20:-16], "big")
-    if data[-16:].hex() != "b996015880544a19b7f7e9be44914c19" or not 0 < size < len(data) - 20:
-        raise ValueError("El piloto no contiene el perfil MSH esperado")
-    profile = data[-20-size:-20]
+    # Use the same line endings on Windows and Linux for the standalone MSH.
+    lines = (ROOT / "profiles" / (brand + ".msh")).read_bytes().splitlines()
+    canonical = b"\n".join(lines) + b"\n"
+    if hashlib.sha256(canonical).hexdigest() != PROFILE_SHA256[brand]:
+        raise ValueError(f"El perfil de soporte de {brand} cambió")
+    profile = b"\r\n".join(lines) + b"\r\n"
     fields = dict(line.split(b"=", 1) for line in profile.splitlines() if line)
-    if not {b"MeshID", b"ServerID", b"MeshServer", b"AutoConnect"} <= fields.keys() or b"Title" in fields or b"Image" in fields:
-        raise ValueError("El perfil exportado cambió")
+    if fields.get(b"MeshName") != brand.encode("ascii"):
+        raise ValueError(f"El perfil no corresponde al grupo {brand}")
     if fields[b"MeshServer"] != b"wss://asistencia.yvotyhub.com:443/agent.ashx" or fields[b"AutoConnect"] != b"3":
         raise ValueError("Servidor o modo de inicio inesperado")
     with Image.open(ROOT / "assets" / (brand + ".png")) as source:
@@ -138,5 +120,5 @@ def build(brand):
 
 if __name__ == "__main__":
     (ROOT / "dist").mkdir(exist_ok=True)
-    for brand in PROFILES:
+    for brand in PROFILE_SHA256:
         build(brand)
