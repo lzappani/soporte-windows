@@ -73,12 +73,14 @@ foreach ($brand in 'BiblioTech', 'Yvotyhub') {
         $identity, 'dummy', [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
     if (!$cert.HasPrivateKey) { throw "Falta identidad en $brand." }
     $identities += $cert.Thumbprint
-    $probeCert = Join-Path $probeDir 'Verify.p12'
+    $installedProbe = Join-Path $folder 'Verify.exe'
+    Copy-Item -LiteralPath $probe -Destination $installedProbe
+    $probeCert = Join-Path $folder 'Verify.p12'
     New-Item -ItemType HardLink -Path $probeCert -Target $identity | Out-Null
     try {
-        & $probe $assistant $cert.Thumbprint
+        & $installedProbe $assistant $cert.Thumbprint
         if ($LASTEXITCODE -ne 0) { throw "El asistente oficial leyó otra identidad para $brand." }
-    } finally { Remove-Item -LiteralPath $probeCert; $cert.Dispose() }
+    } finally { Remove-Item -LiteralPath $probeCert, $installedProbe; $cert.Dispose() }
     $before = (Get-FileHash $identity).Hash
     $update = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru
     if ($update.ExitCode -ne 0 -or (Get-FileHash $identity).Hash -ne $before) {
